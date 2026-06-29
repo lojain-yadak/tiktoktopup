@@ -1,0 +1,340 @@
+﻿@{
+    ViewData["Title"] = "TikTok Topup";
+}
+
+<div class="flex flex-col items-center justify-center min-h-screen bg-gray-50 px-4">
+    <div class="bg-white rounded-2xl shadow-lg p-8" style="width:520px;">
+        <div class="text-center mb-6">
+            <h1 class="text-2xl font-bold mb-2">TikTok Topup</h1>
+            <p class="text-gray-500 text-sm">أدخل اسم مستخدم TikTok للمتابعة</p>
+        </div>
+
+        <div class="flex gap-2">
+            <input type="text"
+                   id="main-username"
+                   placeholder="@@your_username"
+                   class="h-12 flex-1 rounded-xl border-2 border-gray-200 px-4 text-base focus:outline-none focus:border-blue-400"
+                   dir="ltr" />
+            <button onclick="openPopup()"
+                    class="h-12 px-6 rounded-xl bg-blue-500 text-white text-base font-semibold hover:bg-blue-600 transition-all whitespace-nowrap">
+                تحقق
+            </button>
+        </div>
+
+        <div id="main-result" class="hidden mt-6">
+            <div class="flex items-center gap-4 p-4 bg-pink-50 rounded-xl border border-pink-100 mb-4">
+                <img id="main-avatar" src="" class="w-14 h-14 rounded-full ring-2 ring-blue-200 hidden" onerror="this.style.display='none'" />
+                <div class="flex flex-col">
+                    <div id="main-nickname" class="font-bold text-lg"></div>
+                    <div id="main-username-display" class="text-sm text-gray-500"></div>
+                </div>
+            </div>
+            <div class="p-5 bg-green-50 rounded-xl border border-green-200 text-center">
+                <div class="text-green-600 font-bold text-xl mb-2">✓ تم التحقق من حسابك بنجاح</div>
+                <p class="text-sm text-gray-500">شكراً لك! يمكنك الآن متابعة طلبك.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Modal *@
+<div id="modal-overlay"
+     class="hidden fixed inset-0 items-center justify-center px-4"
+     style="background:rgba(0,0,0,0.5); z-index:1000;">
+
+    <div class="bg-white rounded-2xl shadow-xl p-6 relative" style="width:480px; min-height:400px;">
+
+        <button onclick="closePopup()"
+                class="absolute top-4 left-4 text-gray-400 hover:text-gray-600 text-xl font-bold">
+            ✕
+        </button>
+
+        <div id="toast-container" class="flex flex-col gap-2 mb-4"></div>
+
+        <div class="text-center mb-4">
+            <h2 class="text-xl font-bold mb-1">التحقق من حساب TikTok</h2>
+            <p id="popup-username-display" class="text-blue-500 font-medium text-sm"></p>
+        </div>
+
+        @* قسم الانتباه والزر *@
+        <div id="popup-input-section">
+            <div class="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-right">
+                <p class="mb-2 text-sm font-semibold text-amber-800">قبل البدء، يرجى الانتباه:</p>
+                <ul class="flex flex-col gap-1.5 text-sm text-amber-700">
+                    <li>• تأكد من كتابة اسم المستخدم بشكل صحيح تماماً.</li>
+                    <li>• انتبه للأحرف والرموز الخاصة (مثل . أو _ )</li>
+                    <li>• لا تتجاوز محاولتين (2) في الدقيقة الواحدة.</li>
+                </ul>
+            </div>
+            <button onclick="doVerify()"
+                    class="h-12 w-full rounded-xl bg-blue-500 text-white text-base font-semibold hover:bg-blue-600 transition-all">
+                تحقق
+            </button>
+            <div id="error-msg" class="hidden mt-4 p-4 bg-red-50 rounded-xl border border-red-200 text-center">
+                <p id="error-text" class="text-red-500 font-medium"></p>
+            </div>
+        </div>
+
+        @* اللودر *@
+        <div id="loading-section" class="hidden flex-col gap-3 items-center justify-center py-8">
+            <div class="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+            <p class="text-gray-500">جاري التحقق...</p>
+        </div>
+
+        @* QR *@
+        <div id="qr-section" class="hidden flex-col items-center gap-3 mt-2">
+            <div class="text-center mb-2">
+                <h2 class="text-lg font-semibold">امسح رمز QR</h2>
+                <p class="text-sm text-gray-500">افتح تطبيق TikTok وامسح الرمز</p>
+            </div>
+            <div id="qr-canvas" class="p-4 bg-white rounded-xl border border-gray-200"></div>
+        </div>
+
+        @* نجاح داخل الـ popup *@
+        <div id="popup-success" class="hidden flex-col gap-4">
+            <div class="flex items-center gap-4 p-4 bg-pink-50 rounded-xl w-full">
+                <img id="popup-avatar" src="" class="w-14 h-14 rounded-full ring-2 ring-blue-200 hidden" onerror="this.style.display='none'" />
+                <div class="flex flex-col">
+                    <div id="popup-nickname" class="font-bold text-lg"></div>
+                    <div id="popup-uname" class="text-sm text-gray-500"></div>
+                </div>
+            </div>
+            <p class="text-sm text-gray-500 text-center">
+                <span class="block">أنت الآن مسجل الدخول كـ</span>
+                <strong id="popup-nickname-2" class="text-gray-800"></strong>
+            </p>
+            <div class="p-5 bg-green-50 rounded-xl border border-green-200 text-center">
+                <div class="text-green-600 font-bold text-xl mb-2">✓ تم التحقق من حسابك بنجاح</div>
+                <p class="text-sm text-gray-500">شكراً لك! يمكنك الآن متابعة طلبك.</p>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+@* Received Events Panel *@
+<div class="fixed bottom-4 right-4" style="width:360px; z-index:999;">
+    <div class="bg-white rounded-2xl shadow-lg p-4" style="max-height:400px; display:flex; flex-direction:column;">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="font-bold text-sm" id="events-title">Received events (0)</h2>
+            <button onclick="clearEvents()"
+                    class="text-xs text-gray-500 border border-gray-200 rounded-lg px-2 py-1 hover:bg-gray-50">
+                Clear
+            </button>
+        </div>
+        <div id="events-list" class="flex flex-col gap-2 overflow-y-auto flex-1">
+            <p class="text-gray-400 text-xs text-center mt-4">لا توجد أحداث بعد</p>
+        </div>
+    </div>
+</div>
+
+<script src="~/lib/qrcode/qrcode.min.js"></script>
+<script src="~/lib/socket.io/socket.io.min.js"></script>
+
+<script>
+    var currentSocket = null;
+    var currentUsername = '';
+
+    function openPopup() {
+        var username = document.getElementById('main-username').value.trim();
+        if (!username) {
+            alert('يرجى إدخال اسم المستخدم');
+            return;
+        }
+        currentUsername = username;
+        document.getElementById('popup-username-display').textContent = '@@' + username;
+
+        // reset popup state
+        document.getElementById('popup-input-section').classList.remove('hidden');
+        document.getElementById('loading-section').classList.add('hidden');
+        document.getElementById('loading-section').classList.remove('flex');
+        document.getElementById('qr-section').classList.add('hidden');
+        document.getElementById('qr-section').classList.remove('flex');
+        document.getElementById('popup-success').classList.add('hidden');
+        document.getElementById('popup-success').classList.remove('flex');
+        document.getElementById('error-msg').classList.add('hidden');
+        document.getElementById('qr-canvas').innerHTML = '';
+        if (currentSocket) { currentSocket.disconnect(); currentSocket = null; }
+
+        document.getElementById('modal-overlay').classList.remove('hidden');
+        document.getElementById('modal-overlay').classList.add('flex');
+    }
+
+    function closePopup() {
+        document.getElementById('modal-overlay').classList.add('hidden');
+        document.getElementById('modal-overlay').classList.remove('flex');
+        if (currentSocket) { currentSocket.disconnect(); currentSocket = null; }
+    }
+
+    function showSuccessOnMain(nickname, avatar, username) {
+        setTimeout(function () {
+            closePopup();
+            document.getElementById('main-result').classList.remove('hidden');
+            document.getElementById('main-nickname').textContent = nickname;
+            document.getElementById('main-username-display').textContent = username;
+            if (avatar) {
+                var img = document.getElementById('main-avatar');
+                img.src = avatar;
+                img.classList.remove('hidden');
+            }
+        }, 1500);
+    }
+
+    function showPopupSuccess(nickname, avatar, username) {
+        document.getElementById('loading-section').classList.add('hidden');
+        document.getElementById('loading-section').classList.remove('flex');
+        document.getElementById('qr-section').classList.add('hidden');
+        document.getElementById('qr-section').classList.remove('flex');
+        document.getElementById('popup-input-section').classList.add('hidden');
+
+        document.getElementById('popup-nickname').textContent = nickname;
+        document.getElementById('popup-nickname-2').textContent = nickname;
+        document.getElementById('popup-uname').textContent = username;
+
+        if (avatar) {
+            var img = document.getElementById('popup-avatar');
+            img.src = avatar;
+            img.classList.remove('hidden');
+        }
+
+        document.getElementById('popup-success').classList.remove('hidden');
+        document.getElementById('popup-success').classList.add('flex');
+
+        showToast('✓ تم التحقق من حسابك بنجاح', 'success');
+
+        addEvent('preflight-success', {
+            source: 'palcards-tiktok',
+            type: 'preflight-success',
+            username: username,
+            nickname: nickname,
+            avatar: avatar
+        });
+
+        showSuccessOnMain(nickname, avatar, username);
+    }
+
+    function doVerify() {
+        document.getElementById('popup-input-section').classList.add('hidden');
+        document.getElementById('loading-section').classList.remove('hidden');
+        document.getElementById('loading-section').classList.add('flex');
+        document.getElementById('error-msg').classList.add('hidden');
+
+        showToast('جاري تهيئة جلسة المستخدم', 'info');
+
+        fetch('/TikTok/VerifyAjax', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: currentUsername })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            document.getElementById('loading-section').classList.add('hidden');
+            document.getElementById('loading-section').classList.remove('flex');
+
+            if (data.success) {
+                showPopupSuccess(data.nickname, data.avatar || '', currentUsername);
+
+            } else if (data.authRequired) {
+                showToast('امسح رمز QR للمتابعة', 'info');
+                document.getElementById('qr-section').classList.remove('hidden');
+                document.getElementById('qr-section').classList.add('flex');
+                document.getElementById('qr-canvas').innerHTML = '';
+
+                new QRCode(document.getElementById('qr-canvas'), {
+                    text: data.qrValue,
+                    width: 220,
+                    height: 220
+                });
+
+                currentSocket = io("https://socket.palcards.ps", {
+                    extraHeaders: { "x-palcards-env": "production" }
+                });
+
+                currentSocket.on("connect", function () {
+                    currentSocket.emit("subscribe", data.channel);
+                });
+
+                currentSocket.on(data.channel, function (socketData) {
+                    if (socketData.data.event === "preflight-done") {
+                        var nickname = socketData.data.nickname || "";
+                        var storage = {};
+                        try { storage = JSON.parse(socketData.data.storage || "{}"); } catch (e) {}
+                        var avatar = storage.avatar || "";
+                        showPopupSuccess(nickname, avatar, currentUsername);
+                        currentSocket.disconnect();
+                        currentSocket = null;
+                    }
+                });
+
+            } else {
+                document.getElementById('popup-input-section').classList.remove('hidden');
+                document.getElementById('error-msg').classList.remove('hidden');
+                document.getElementById('error-text').textContent = data.message || 'حدث خطأ ما';
+                showToast(data.message || 'حدث خطأ ما', 'error');
+            }
+        })
+        .catch(function() {
+            document.getElementById('loading-section').classList.add('hidden');
+            document.getElementById('loading-section').classList.remove('flex');
+            document.getElementById('popup-input-section').classList.remove('hidden');
+            document.getElementById('error-msg').classList.remove('hidden');
+            document.getElementById('error-text').textContent = 'حدث خطأ في الاتصال';
+        });
+    }
+
+    function showToast(message, type) {
+        var container = document.getElementById('toast-container');
+        if (!container) return;
+        var colors = {
+            success: { bg: 'bg-green-50', border: 'border-green-200', text: 'text-green-700', icon: '✓' },
+            error:   { bg: 'bg-red-50',   border: 'border-red-200',   text: 'text-red-700',   icon: '✕' },
+            info:    { bg: 'bg-blue-50',   border: 'border-blue-200',  text: 'text-blue-700',  icon: 'ℹ' }
+        };
+        var c = colors[type] || colors.info;
+        var toast = document.createElement('div');
+        toast.className = 'flex items-center gap-3 p-3 rounded-xl border ' + c.bg + ' ' + c.border + ' ' + c.text + ' text-sm font-medium';
+        toast.innerHTML = '<span>' + c.icon + '</span><span>' + message + '</span>';
+        container.appendChild(toast);
+        setTimeout(function () {
+            toast.style.opacity = '0';
+            toast.style.transition = 'opacity 0.3s';
+            setTimeout(function () { toast.remove(); }, 300);
+        }, 3000);
+    }
+
+    var eventsData = [];
+
+    function addEvent(type, data) {
+        var now = new Date();
+        var timeStr = now.toLocaleTimeString('en-US', { hour12: true });
+        eventsData.unshift({ type: type, data: data, time: timeStr });
+        renderEvents();
+        window.parent.postMessage(data, "*");
+    }
+
+    function renderEvents() {
+        var list = document.getElementById('events-list');
+        var title = document.getElementById('events-title');
+        title.textContent = 'Received events (' + eventsData.length + ')';
+        if (eventsData.length === 0) {
+            list.innerHTML = '<p class="text-gray-400 text-xs text-center mt-4">لا توجد أحداث بعد</p>';
+            return;
+        }
+        list.innerHTML = eventsData.map(function (ev) {
+            return '<div class="rounded-xl border border-green-200 bg-green-50 p-3 text-left" dir="ltr">' +
+                '<div class="flex justify-between items-center mb-1">' +
+                '<span class="font-semibold text-green-800 text-xs">' + ev.type + '</span>' +
+                '<span class="text-xs text-gray-400">' + ev.time + '</span>' +
+                '</div>' +
+                '<pre class="text-xs text-gray-700 overflow-x-auto whitespace-pre-wrap break-all">' +
+                JSON.stringify(ev.data, null, 2) +
+                '</pre>' +
+                '</div>';
+        }).join('');
+    }
+
+    function clearEvents() {
+        eventsData = [];
+        renderEvents();
+    }
+</script>
